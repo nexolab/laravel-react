@@ -1,5 +1,3 @@
-"use client";
-
 import type { Column, ColumnMeta, Table } from "@tanstack/react-table";
 import {
   CalendarIcon,
@@ -9,8 +7,8 @@ import {
   ListFilter,
   Trash2,
 } from "lucide-react";
-import { parseAsStringEnum, useQueryState } from "nuqs";
 import * as React from "react";
+import { router } from "@inertiajs/react";
 
 import { DataTableRangeFilter } from "@/components/data-table/data-table-range-filter";
 import { Badge } from "@/components/ui/badge";
@@ -60,7 +58,6 @@ import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 import { getDefaultFilterOperator, getFilterOperators } from "@/lib/data-table";
 import { formatDate } from "@/lib/format";
 import { generateId } from "@/lib/id";
-import { getFiltersStateParser } from "@/lib/parsers";
 import { cn } from "@/lib/utils";
 import type {
   ExtendedColumnFilter,
@@ -69,7 +66,6 @@ import type {
 } from "@/types/data-table";
 
 const DEBOUNCE_MS = 300;
-const THROTTLE_MS = 50;
 const FILTER_SHORTCUT_KEY = "f";
 const REMOVE_FILTER_SHORTCUTS = ["backspace", "delete"];
 
@@ -77,14 +73,52 @@ interface DataTableFilterListProps<TData>
   extends React.ComponentProps<typeof PopoverContent> {
   table: Table<TData>;
   debounceMs?: number;
-  throttleMs?: number;
   shallow?: boolean;
+}
+
+// Parse filters from URL
+function parseFiltersFromUrl<TData>(columnIds: string[]): ExtendedColumnFilter<TData>[] {
+  if (typeof window === "undefined") return [];
+  
+  const params = new URLSearchParams(window.location.search);
+  const filters: ExtendedColumnFilter<TData>[] = [];
+  
+  let filterIndex = 0;
+  while (params.has(`filters[${filterIndex}][id]`)) {
+    const id = params.get(`filters[${filterIndex}][id]`);
+    const value = params.get(`filters[${filterIndex}][value]`);
+    const variant = params.get(`filters[${filterIndex}][variant]`) as any;
+    const operator = params.get(`filters[${filterIndex}][operator]`) as any;
+    const filterId = params.get(`filters[${filterIndex}][filterId]`);
+    
+    if (id && columnIds.includes(id)) {
+      filters.push({
+        id: id as Extract<keyof TData, string>,
+        value: value || "",
+        variant: variant || "text",
+        operator: operator || "contains",
+        filterId: filterId || generateId({ length: 8 }),
+      });
+    }
+    filterIndex++;
+  }
+  
+  return filters;
+}
+
+// Parse join operator from URL
+function parseJoinOperatorFromUrl(): JoinOperator {
+  if (typeof window === "undefined") return "and";
+  
+  const params = new URLSearchParams(window.location.search);
+  const joinOp = params.get("joinOperator");
+  
+  return (joinOp === "or" ? "or" : "and") as JoinOperator;
 }
 
 export function DataTableFilterList<TData>({
   table,
   debounceMs = DEBOUNCE_MS,
-  throttleMs = THROTTLE_MS,
   shallow = true,
   ...props
 }: DataTableFilterListProps<TData>) {
@@ -93,6 +127,7 @@ export function DataTableFilterList<TData>({
   const descriptionId = React.useId();
   const [open, setOpen] = React.useState(false);
   const addButtonRef = React.useRef<HTMLButtonElement>(null);
+  const isNavigatingRef = React.useRef(false);
 
   const columns = React.useMemo(() => {
     return table
@@ -100,32 +135,89 @@ export function DataTableFilterList<TData>({
       .filter((column) => column.columnDef.enableColumnFilter);
   }, [table]);
 
-  const [filters, setFilters] = useQueryState(
-    table.options.meta?.queryKeys?.filters ?? "filters",
-    getFiltersStateParser<TData>(columns.map((field) => field.id))
-      .withDefault([])
-      .withOptions({
-        clearOnDefault: true,
-        shallow,
-        throttleMs,
-      }),
-  );
-  const debouncedSetFilters = useDebouncedCallback(setFilters, debounceMs);
+  const columnIds = React.useMemo(() => columns.map((field) => field.id), [columns]);
 
-  const [joinOperator, setJoinOperator] = useQueryState(
-    table.options.meta?.queryKeys?.joinOperator ?? "",
-    parseAsStringEnum(["and", "or"]).withDefault("and").withOptions({
-      clearOnDefault: true,
-      shallow,
-    }),
+  const [filters, setFiltersState] = React.useState<ExtendedColumnFilter<TData>[]>(() =>
+    parseFiltersFromUrl<TData>(columnIds)
   );
+  
+  const [joinOperator, setJoinOperatorState] = React.useState<JoinOperator>(() =>
+    parseJoinOperatorFromUrl()
+  );
+
+  // Sync filters from URL when it changes
+  React.useEffect(() => {
+    const newFilters = parseFiltersFromUrl<TData>(columnIds);
+    const newJoinOperator = parseJoinOperatorFromUrl();
+    
+    setFiltersState(newFilters);
+    setJoinOperatorState(newJoinOperator);
+  }, [columnIds]);
+
+  // Navigate with Inertia
+  const navigate = React.useCallback((newFilters: ExtendedColumnFilter<TData>[], newJoinOperator: JoinOperator) => {
+    if (isNavigatingRef.current) return;
+    
+    isNavigatingRef.current = true;
+    
+    const params = new URLSearchParams(window.location.search);
+    
+    // Clear old filter params
+    Array.from(params.keys()).forEach((key) => {
+      if (key.startsWith('filters[') || key === 'joinOperator') {
+        params.delete(key);
+      }
+    });
+    
+    // Add new filter params
+    newFilters.forEach((filter, index) => {
+      params.set(`filters[${index}][id]`, filter.id);
+      params.set(`filters[${index}][value]`, String(filter.value));
+      params.set(`filters[${index}][variant]`, filter.variant);
+      params.set(`filters[${index}][operator]`, filter.operator);
+      params.set(`filters[${index}][filterId]`, filter.filterId);
+    });
+    
+    // Add join operator if not default
+    if (newJoinOperator !== "and") {
+      params.set("joinOperator", newJoinOperator);
+    }
+    
+    // Reset to first page
+    params.set('page', '1');
+    
+    const url = `${window.location.pathname}?${params.toString()}`;
+    
+    router.get(url, {}, {
+      preserveState: false,
+      preserveScroll: true,
+      replace: shallow,
+      onSuccess: () => {
+        setTimeout(() => {
+          isNavigatingRef.current = false;
+        }, 100);
+      },
+    });
+  }, [shallow]);
+
+  const debouncedNavigate = useDebouncedCallback(navigate, debounceMs);
+
+  const setFilters = React.useCallback((newFilters: ExtendedColumnFilter<TData>[]) => {
+    setFiltersState(newFilters);
+    debouncedNavigate(newFilters, joinOperator);
+  }, [debouncedNavigate, joinOperator]);
+
+  const setJoinOperator = React.useCallback((newJoinOperator: JoinOperator) => {
+    setJoinOperatorState(newJoinOperator);
+    navigate(filters, newJoinOperator);
+  }, [navigate, filters]);
 
   const onFilterAdd = React.useCallback(() => {
     const column = columns[0];
 
     if (!column) return;
 
-    debouncedSetFilters([
+    const newFilters = [
       ...filters,
       {
         id: column.id as Extract<keyof TData, string>,
@@ -136,25 +228,25 @@ export function DataTableFilterList<TData>({
         ),
         filterId: generateId({ length: 8 }),
       },
-    ]);
-  }, [columns, filters, debouncedSetFilters]);
+    ];
+    
+    setFilters(newFilters);
+  }, [columns, filters, setFilters]);
 
   const onFilterUpdate = React.useCallback(
     (
       filterId: string,
       updates: Partial<Omit<ExtendedColumnFilter<TData>, "filterId">>,
     ) => {
-      debouncedSetFilters((prevFilters) => {
-        const updatedFilters = prevFilters.map((filter) => {
-          if (filter.filterId === filterId) {
-            return { ...filter, ...updates } as ExtendedColumnFilter<TData>;
-          }
-          return filter;
-        });
-        return updatedFilters;
+      const updatedFilters = filters.map((filter) => {
+        if (filter.filterId === filterId) {
+          return { ...filter, ...updates } as ExtendedColumnFilter<TData>;
+        }
+        return filter;
       });
+      setFilters(updatedFilters);
     },
-    [debouncedSetFilters],
+    [filters, setFilters],
   );
 
   const onFilterRemove = React.useCallback(
@@ -162,7 +254,7 @@ export function DataTableFilterList<TData>({
       const updatedFilters = filters.filter(
         (filter) => filter.filterId !== filterId,
       );
-      void setFilters(updatedFilters);
+      setFilters(updatedFilters);
       requestAnimationFrame(() => {
         addButtonRef.current?.focus();
       });
@@ -171,9 +263,10 @@ export function DataTableFilterList<TData>({
   );
 
   const onFiltersReset = React.useCallback(() => {
-    void setFilters(null);
-    void setJoinOperator("and");
-  }, [setFilters, setJoinOperator]);
+    setFiltersState([]);
+    setJoinOperatorState("and");
+    navigate([], "and");
+  }, [navigate]);
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
