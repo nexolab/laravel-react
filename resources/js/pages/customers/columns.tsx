@@ -14,7 +14,14 @@ import {
 import type { Customer } from '@/types';
 import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import {
+    CheckCircle2,
+    Clock,
+    MoreHorizontal,
+    Pencil,
+    Trash2,
+    UserX,
+} from 'lucide-react';
 
 export const customerColumns: ColumnDef<Customer>[] = [
     {
@@ -45,27 +52,26 @@ export const customerColumns: ColumnDef<Customer>[] = [
         accessorKey: 'full_name',
         id: 'full_name',
         header: ({ column }) => (
-            <DataTableColumnHeader column={column} label="Name" />
+            <DataTableColumnHeader column={column} label="Customer" />
         ),
         cell: ({ row }) => {
             const customer = row.original;
+            const initials = `${customer.first_name[0]}${customer.last_name[0]}`;
+
             return (
                 <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10">
+                    <Avatar className="h-8 w-8">
                         <AvatarImage
                             src={customer.avatar_url}
                             alt={customer.full_name}
                         />
-                        <AvatarFallback>
-                            {customer.first_name[0]}
-                            {customer.last_name[0]}
-                        </AvatarFallback>
+                        <AvatarFallback>{initials}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">
-                        <span className="font-medium">
+                        <span className="text-sm font-medium">
                             {customer.full_name}
                         </span>
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                             {customer.email}
                         </span>
                     </div>
@@ -74,9 +80,26 @@ export const customerColumns: ColumnDef<Customer>[] = [
         },
         enableColumnFilter: true,
         meta: {
-            label: 'Name',
+            label: 'Customer Name',
             variant: 'text',
             placeholder: 'Search by name...',
+        },
+        enableSorting: true,
+    },
+    {
+        accessorKey: 'email',
+        id: 'email',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} label="Email" />
+        ),
+        cell: ({ row }) => {
+            return <span className="text-sm">{row.getValue('email')}</span>;
+        },
+        enableColumnFilter: true,
+        meta: {
+            label: 'Email',
+            variant: 'text',
+            placeholder: 'Search by email...',
         },
         enableSorting: true,
     },
@@ -87,39 +110,36 @@ export const customerColumns: ColumnDef<Customer>[] = [
             <DataTableColumnHeader column={column} label="Company" />
         ),
         cell: ({ row }) => {
+            const company = row.getValue('company') as string | null;
             return (
                 <span className="text-sm">
-                    {row.getValue('company') || '-'}
+                    {company || (
+                        <span className="text-muted-foreground">—</span>
+                    )}
                 </span>
             );
         },
-        enableSorting: true,
-    },
-    {
-        accessorKey: 'phone',
-        id: 'phone',
-        header: ({ column }) => (
-            <DataTableColumnHeader column={column} label="Phone" />
-        ),
-        cell: ({ row }) => {
-            return (
-                <span className="text-sm">{row.getValue('phone') || '-'}</span>
-            );
+        enableColumnFilter: true,
+        meta: {
+            label: 'Company',
+            variant: 'text',
+            placeholder: 'Search by company...',
         },
-        enableSorting: false,
+        enableSorting: true,
     },
     {
         accessorKey: 'city',
         id: 'city',
         header: ({ column }) => (
-            <DataTableColumnHeader column={column} label="Location" />
+            <DataTableColumnHeader column={column} label="City" />
         ),
         cell: ({ row }) => {
-            const customer = row.original;
-            const location = [customer.city, customer.state]
-                .filter(Boolean)
-                .join(', ');
-            return <span className="text-sm">{location || '-'}</span>;
+            const city = row.getValue('city') as string | null;
+            return (
+                <span className="text-sm">
+                    {city || <span className="text-muted-foreground">—</span>}
+                </span>
+            );
         },
         enableColumnFilter: true,
         meta: {
@@ -137,17 +157,38 @@ export const customerColumns: ColumnDef<Customer>[] = [
         ),
         cell: ({ row }) => {
             const status = row.getValue('status') as Customer['status'];
+            const statusConfig = {
+                active: {
+                    icon: CheckCircle2,
+                    label: 'Active',
+                    className: 'text-green-600',
+                    badgeClass: 'bg-green-100 text-green-700 border-green-200',
+                },
+                inactive: {
+                    icon: UserX,
+                    label: 'Inactive',
+                    className: 'text-gray-600',
+                    badgeClass: 'bg-gray-100 text-gray-700 border-gray-200',
+                },
+                pending: {
+                    icon: Clock,
+                    label: 'Pending',
+                    className: 'text-orange-600',
+                    badgeClass:
+                        'bg-orange-100 text-orange-700 border-orange-200',
+                },
+            };
+
+            const config = statusConfig[status];
+            const Icon = config.icon;
+
             return (
                 <Badge
-                    variant={
-                        status === 'active'
-                            ? 'default'
-                            : status === 'inactive'
-                              ? 'secondary'
-                              : 'outline'
-                    }
+                    variant="outline"
+                    className={`${config.badgeClass} text-xs`}
                 >
-                    {status}
+                    <Icon className={`mr-1 h-3 w-3 ${config.className}`} />
+                    {config.label}
                 </Badge>
             );
         },
@@ -163,6 +204,17 @@ export const customerColumns: ColumnDef<Customer>[] = [
                 { label: 'Inactive', value: 'inactive' },
                 { label: 'Pending', value: 'pending' },
             ],
+        },
+        enableSorting: true,
+    },
+    {
+        accessorKey: 'country',
+        id: 'country',
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} label="Country" />
+        ),
+        cell: ({ row }) => {
+            return <span className="text-sm">{row.getValue('country')}</span>;
         },
         enableSorting: true,
     },

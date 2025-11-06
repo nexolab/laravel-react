@@ -14,18 +14,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
+        // Create admin user
         User::firstOrCreate(
-            ['email' => 'adminç@test.com'],
+            ['email' => 'admin@test.com'],
             [
-                'name' => 'Test User',
-                'password' => 'password',
+                'name' => 'Admin User',
+                'password' => bcrypt('password'),
                 'email_verified_at' => now(),
             ]
         );
 
         // Seed customers with realistic data
-        Customer::factory(50)->create();
+        Customer::factory(10000)->create();
     }
 }

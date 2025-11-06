@@ -65,6 +65,18 @@ export interface Customer {
     deleted_at: string | null;
 }
 
+export interface Task {
+    id: number;
+    task_id: string;
+    title: string;
+    label: 'enhancement' | 'documentation' | 'feature' | 'bug';
+    status: 'canceled' | 'in-progress' | 'done';
+    priority: 'high' | 'low' | 'medium';
+    estimated_hours: number;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface PaginatedData<T> {
     data: T[];
     current_page: number;

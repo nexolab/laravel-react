@@ -1,8 +1,8 @@
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableDateFilter } from '@/components/data-table/data-table-date-filter';
 import { DataTableFacetedFilter } from '@/components/data-table/data-table-faceted-filter';
+import { DataTableFilterMenu } from '@/components/data-table/data-table-filter-menu';
 import { DataTableSortList } from '@/components/data-table/data-table-sort-list';
-import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { DataTableViewOptions } from '@/components/data-table/data-table-view-options';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,7 @@ import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
 import type { BreadcrumbItem, Customer, PaginatedData } from '@/types';
 import { Head, router } from '@inertiajs/react';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { ListFilter, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { customerColumns } from './columns';
 
@@ -53,11 +53,9 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
         currentPage: customers.current_page,
         perPage: customers.per_page,
         initialState: {
-            columnVisibility: {
-                phone: false,
-            },
+            columnVisibility: {},
         },
-        enableAdvancedFilter: false,
+        enableAdvancedFilter: true,
         debounceMs: 300,
     });
 
@@ -88,8 +86,6 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
 
     // Get filterable columns
     const statusColumn = table.getColumn('status');
-    const nameColumn = table.getColumn('full_name');
-    const cityColumn = table.getColumn('city');
     const createdColumn = table.getColumn('created_at');
 
     // Status filter options
@@ -128,32 +124,13 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
             <Head title="Customers" />
 
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight">
-                            Customers
-                        </h1>
-                        <p className="text-muted-foreground">
-                            Manage your customer database
-                        </p>
-                    </div>
-                    <Button
-                        onClick={() => router.visit('/customers/create')}
-                        size="sm"
-                    >
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Customer
-                    </Button>
-                </div>
-
                 <DataTable table={table}>
                     <div className="flex flex-col gap-4">
-                        {/* Toolbar with search and filters */}
+                        {/* Top Section: Title, Search, and Filters */}
                         <div className="flex flex-col gap-3">
-                            {/* Search and Filter Buttons Row */}
-                            <div className="flex flex-wrap items-center gap-2">
-                                {/* Global Search */}
-                                <div className="relative min-w-[200px] flex-1">
+                            {/* Title and Search Row */}
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative max-w-sm min-w-[200px] flex-1">
                                     <Search className="absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                     <Input
                                         placeholder="Search customers..."
@@ -164,8 +141,23 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
                                         className="h-9 pl-8"
                                     />
                                 </div>
+                            </div>
 
-                                {/* Filter Buttons */}
+                            {/* Filter Buttons Row */}
+                            <div className="flex flex-wrap items-center gap-2">
+                                {/* Advanced Filters */}
+                                <DataTableFilterMenu table={table}>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-9"
+                                    >
+                                        <ListFilter className="mr-2 h-4 w-4" />
+                                        Advanced filters
+                                    </Button>
+                                </DataTableFilterMenu>
+
+                                {/* Status filter */}
                                 {statusColumn && (
                                     <DataTableFacetedFilter
                                         column={statusColumn}
@@ -174,8 +166,6 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
                                         multiple
                                     />
                                 )}
-
-                                {/* City filter - handled by toolbar */}
 
                                 {/* Created At filter */}
                                 {createdColumn && (
@@ -190,16 +180,15 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
 
                                 {/* View Options */}
                                 <DataTableViewOptions table={table} />
-                            </div>
 
-                            {/* Full Toolbar for column-specific filters */}
-                            <DataTableToolbar table={table}>
+                                {/* Bulk Delete Button - Shows when rows selected */}
                                 {table.getFilteredSelectedRowModel().rows
                                     .length > 0 && (
                                     <Button
                                         variant="destructive"
                                         size="sm"
                                         onClick={handleBulkDelete}
+                                        className="ml-auto"
                                     >
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         Delete (
@@ -210,7 +199,7 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
                                         )
                                     </Button>
                                 )}
-                            </DataTableToolbar>
+                            </div>
                         </div>
                     </div>
                 </DataTable>
