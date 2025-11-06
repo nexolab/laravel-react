@@ -39,7 +39,11 @@ import { getDefaultFilterOperator, getFilterOperators } from '@/lib/data-table';
 import { formatDate } from '@/lib/format';
 import { generateId } from '@/lib/id';
 import { cn } from '@/lib/utils';
-import type { ExtendedColumnFilter, FilterOperator } from '@/types/data-table';
+import type {
+    ExtendedColumnFilter,
+    FilterOperator,
+    FilterVariant,
+} from '@/types/data-table';
 
 const DEBOUNCE_MS = 300;
 const FILTER_SHORTCUT_KEY = 'f';
@@ -65,8 +69,12 @@ function parseFiltersFromUrl<TData>(
     while (params.has(`filters[${filterIndex}][id]`)) {
         const id = params.get(`filters[${filterIndex}][id]`);
         const value = params.get(`filters[${filterIndex}][value]`);
-        const variant = params.get(`filters[${filterIndex}][variant]`) as any;
-        const operator = params.get(`filters[${filterIndex}][operator]`) as any;
+        const variant = params.get(
+            `filters[${filterIndex}][variant]`,
+        ) as FilterVariant;
+        const operator = params.get(
+            `filters[${filterIndex}][operator]`,
+        ) as FilterOperator;
         const filterId = params.get(`filters[${filterIndex}][filterId]`);
 
         if (id && columnIds.includes(id)) {

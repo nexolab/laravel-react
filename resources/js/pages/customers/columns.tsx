@@ -231,7 +231,7 @@ export const customerColumns: ColumnDef<Customer>[] = [
         enableColumnFilter: true,
         meta: {
             label: 'Created At',
-            variant: 'date',
+            variant: 'dateRange',
         },
         enableSorting: true,
     },

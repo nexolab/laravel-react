@@ -39,11 +39,15 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
         return params.get('search') || '';
     };
 
-    const [searchValue, setSearchValue] = useState(getSearchFromUrl());
+    const [searchValue, setSearchValue] = useState(getSearchFromUrl);
 
     // Sync search value when URL changes (Inertia updates)
     useEffect(() => {
-        setSearchValue(getSearchFromUrl());
+        const searchFromUrl = getSearchFromUrl();
+        if (searchFromUrl !== searchValue) {
+            setSearchValue(searchFromUrl);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [customers.current_page, customers.per_page, customers.total]);
 
     const table = useInertiaTable({
@@ -55,7 +59,7 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
         initialState: {
             columnVisibility: {},
         },
-        enableAdvancedFilter: true,
+        // enableAdvancedFilter: true,
         debounceMs: 300,
     });
 
@@ -172,6 +176,7 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
                                     <DataTableDateFilter
                                         column={createdColumn}
                                         title="Created At"
+                                        multiple
                                     />
                                 )}
 

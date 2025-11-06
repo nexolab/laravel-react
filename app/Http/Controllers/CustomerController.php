@@ -54,7 +54,26 @@ class CustomerController extends Controller
                     } elseif ($id === 'created_at') {
                         // Handle date filtering
                         if (is_array($value) && count($value) === 2) {
-                            $query->whereBetween('created_at', [$value[0], $value[1]]);
+                            // Convert timestamps (milliseconds) to dates
+                            $fromTimestamp = $value[0];
+                            $toTimestamp = $value[1];
+                            
+                            if ($fromTimestamp && $toTimestamp) {
+                                // Convert milliseconds to seconds and create dates
+                                $fromDate = date('Y-m-d 00:00:00', $fromTimestamp / 1000);
+                                $toDate = date('Y-m-d 23:59:59', $toTimestamp / 1000);
+                                $query->whereBetween('created_at', [$fromDate, $toDate]);
+                            } elseif ($fromTimestamp) {
+                                $fromDate = date('Y-m-d 00:00:00', $fromTimestamp / 1000);
+                                $query->where('created_at', '>=', $fromDate);
+                            } elseif ($toTimestamp) {
+                                $toDate = date('Y-m-d 23:59:59', $toTimestamp / 1000);
+                                $query->where('created_at', '<=', $toDate);
+                            }
+                        } elseif (is_numeric($value)) {
+                            // Handle single date (timestamp)
+                            $date = date('Y-m-d', $value / 1000);
+                            $query->whereDate('created_at', $date);
                         }
                     }
                 }

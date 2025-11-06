@@ -62,6 +62,7 @@ import { cn } from '@/lib/utils';
 import type {
     ExtendedColumnFilter,
     FilterOperator,
+    FilterVariant,
     JoinOperator,
 } from '@/types/data-table';
 
@@ -89,8 +90,12 @@ function parseFiltersFromUrl<TData>(
     while (params.has(`filters[${filterIndex}][id]`)) {
         const id = params.get(`filters[${filterIndex}][id]`);
         const value = params.get(`filters[${filterIndex}][value]`);
-        const variant = params.get(`filters[${filterIndex}][variant]`) as any;
-        const operator = params.get(`filters[${filterIndex}][operator]`) as any;
+        const variant = params.get(
+            `filters[${filterIndex}][variant]`,
+        ) as FilterVariant;
+        const operator = params.get(
+            `filters[${filterIndex}][operator]`,
+        ) as FilterOperator;
         const filterId = params.get(`filters[${filterIndex}][filterId]`);
 
         if (id && columnIds.includes(id)) {
@@ -834,10 +839,12 @@ function onFilterInputRender<TData>({
                     open={showValueSelector}
                     onOpenChange={setShowValueSelector}
                     value={selectedValues}
-                    onValueChange={(value: any) => {
-                        onFilterUpdate(filter.filterId, {
-                            value,
-                        });
+                    onValueChange={(value: string | string[] | undefined) => {
+                        if (value !== undefined) {
+                            onFilterUpdate(filter.filterId, {
+                                value,
+                            });
+                        }
                     }}
                     multiple={multiple}
                 >

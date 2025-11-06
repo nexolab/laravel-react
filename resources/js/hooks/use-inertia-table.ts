@@ -47,6 +47,7 @@ interface UseInertiaTableProps<TData>
         | 'manualSorting'
     > {
     data: TData[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     columns: ColumnDef<TData, any>[];
     pageCount: number;
     currentPage?: number;
@@ -54,7 +55,6 @@ interface UseInertiaTableProps<TData>
     initialState?: Omit<Partial<TableState>, 'sorting'> & {
         sorting?: SortingState;
     };
-    enableAdvancedFilter?: boolean;
     scroll?: boolean;
     shallow?: boolean;
     debounceMs?: number;
@@ -67,7 +67,6 @@ export function useInertiaTable<TData>({
     currentPage = 1,
     perPage = 10,
     initialState,
-    enableAdvancedFilter = false,
     scroll = false,
     shallow = true,
     debounceMs = 300,
@@ -96,7 +95,30 @@ export function useInertiaTable<TData>({
         let filterIndex = 0;
         while (params.has(`filters[${filterIndex}][id]`)) {
             const id = params.get(`filters[${filterIndex}][id]`);
-            const value = params.get(`filters[${filterIndex}][value]`);
+            
+            // Check if it's an array value (date range, multi-select, etc.)
+            const hasArrayValue = params.has(`filters[${filterIndex}][value][0]`);
+            
+            let value: string | string[] | number[];
+            if (hasArrayValue) {
+                // Parse array values
+                const arrayValues: (string | number)[] = [];
+                let arrayIndex = 0;
+                while (params.has(`filters[${filterIndex}][value][${arrayIndex}]`)) {
+                    const val = params.get(`filters[${filterIndex}][value][${arrayIndex}]`);
+                    if (val !== null) {
+                        // Try to parse as number (for timestamps)
+                        const numVal = Number(val);
+                        arrayValues.push(isNaN(numVal) ? val : numVal);
+                    }
+                    arrayIndex++;
+                }
+                value = arrayValues;
+            } else {
+                // Single value
+                value = params.get(`filters[${filterIndex}][value]`) ?? '';
+            }
+            
             if (id && value !== null) {
                 filters.push({ id, value });
             }
@@ -221,7 +243,7 @@ export function useInertiaTable<TData>({
                 {},
                 {
                     preserveState: false,
-                    preserveScroll: true,
+                    preserveScroll: scroll,
                     replace: shallow,
                     onSuccess: () => {
                         // Reset flag when navigation completes
@@ -260,10 +282,21 @@ export function useInertiaTable<TData>({
             if (columnFilters.length > 0) {
                 columnFilters.forEach((filter, index) => {
                     params.set(`filters[${index}][id]`, filter.id);
-                    params.set(
-                        `filters[${index}][value]`,
-                        String(filter.value),
-                    );
+                    
+                    // Handle array values (date ranges, multi-select, etc.)
+                    if (Array.isArray(filter.value)) {
+                        filter.value.forEach((val, valIndex) => {
+                            params.set(
+                                `filters[${index}][value][${valIndex}]`,
+                                String(val),
+                            );
+                        });
+                    } else {
+                        params.set(
+                            `filters[${index}][value]`,
+                            String(filter.value),
+                        );
+                    }
                 });
             }
 
@@ -314,10 +347,21 @@ export function useInertiaTable<TData>({
             if (columnFilters.length > 0) {
                 columnFilters.forEach((filter, index) => {
                     params.set(`filters[${index}][id]`, filter.id);
-                    params.set(
-                        `filters[${index}][value]`,
-                        String(filter.value),
-                    );
+                    
+                    // Handle array values (date ranges, multi-select, etc.)
+                    if (Array.isArray(filter.value)) {
+                        filter.value.forEach((val, valIndex) => {
+                            params.set(
+                                `filters[${index}][value][${valIndex}]`,
+                                String(val),
+                            );
+                        });
+                    } else {
+                        params.set(
+                            `filters[${index}][value]`,
+                            String(filter.value),
+                        );
+                    }
                 });
             }
 
@@ -359,10 +403,21 @@ export function useInertiaTable<TData>({
             if (columnFilters.length > 0) {
                 columnFilters.forEach((filter, index) => {
                     params.set(`filters[${index}][id]`, filter.id);
-                    params.set(
-                        `filters[${index}][value]`,
-                        String(filter.value),
-                    );
+                    
+                    // Handle array values (date ranges, multi-select, etc.)
+                    if (Array.isArray(filter.value)) {
+                        filter.value.forEach((val, valIndex) => {
+                            params.set(
+                                `filters[${index}][value][${valIndex}]`,
+                                String(val),
+                            );
+                        });
+                    } else {
+                        params.set(
+                            `filters[${index}][value]`,
+                            String(filter.value),
+                        );
+                    }
                 });
             }
 
