@@ -69,12 +69,21 @@ export interface Task {
     id: number;
     task_id: string;
     title: string;
+    description: string | null;
     label: 'enhancement' | 'documentation' | 'feature' | 'bug';
-    status: 'canceled' | 'in-progress' | 'done';
+    status: 'canceled' | 'in-progress' | 'done' | 'todo';
     priority: 'high' | 'low' | 'medium';
     estimated_hours: number;
+    assigned_to: number | null;
+    assigned_user?: {
+        id: number;
+        name: string;
+        email: string;
+    };
+    due_date: string | null;
     created_at: string;
     updated_at: string;
+    deleted_at: string | null;
 }
 
 export interface PaginatedData<T> {
