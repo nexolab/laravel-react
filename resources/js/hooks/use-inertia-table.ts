@@ -95,17 +95,23 @@ export function useInertiaTable<TData>({
         let filterIndex = 0;
         while (params.has(`filters[${filterIndex}][id]`)) {
             const id = params.get(`filters[${filterIndex}][id]`);
-            
+
             // Check if it's an array value (date range, multi-select, etc.)
-            const hasArrayValue = params.has(`filters[${filterIndex}][value][0]`);
-            
+            const hasArrayValue = params.has(
+                `filters[${filterIndex}][value][0]`,
+            );
+
             let value: string | string[] | number[];
             if (hasArrayValue) {
                 // Parse array values
                 const arrayValues: (string | number)[] = [];
                 let arrayIndex = 0;
-                while (params.has(`filters[${filterIndex}][value][${arrayIndex}]`)) {
-                    const val = params.get(`filters[${filterIndex}][value][${arrayIndex}]`);
+                while (
+                    params.has(`filters[${filterIndex}][value][${arrayIndex}]`)
+                ) {
+                    const val = params.get(
+                        `filters[${filterIndex}][value][${arrayIndex}]`,
+                    );
                     if (val !== null) {
                         // Try to parse as number (for timestamps)
                         const numVal = Number(val);
@@ -118,7 +124,7 @@ export function useInertiaTable<TData>({
                 // Single value
                 value = params.get(`filters[${filterIndex}][value]`) ?? '';
             }
-            
+
             if (id && value !== null) {
                 filters.push({ id, value });
             }
@@ -282,7 +288,7 @@ export function useInertiaTable<TData>({
             if (columnFilters.length > 0) {
                 columnFilters.forEach((filter, index) => {
                     params.set(`filters[${index}][id]`, filter.id);
-                    
+
                     // Handle array values (date ranges, multi-select, etc.)
                     if (Array.isArray(filter.value)) {
                         filter.value.forEach((val, valIndex) => {
@@ -347,7 +353,7 @@ export function useInertiaTable<TData>({
             if (columnFilters.length > 0) {
                 columnFilters.forEach((filter, index) => {
                     params.set(`filters[${index}][id]`, filter.id);
-                    
+
                     // Handle array values (date ranges, multi-select, etc.)
                     if (Array.isArray(filter.value)) {
                         filter.value.forEach((val, valIndex) => {
@@ -403,7 +409,7 @@ export function useInertiaTable<TData>({
             if (columnFilters.length > 0) {
                 columnFilters.forEach((filter, index) => {
                     params.set(`filters[${index}][id]`, filter.id);
-                    
+
                     // Handle array values (date ranges, multi-select, etc.)
                     if (Array.isArray(filter.value)) {
                         filter.value.forEach((val, valIndex) => {
@@ -448,10 +454,10 @@ export function useInertiaTable<TData>({
 
     // Create table instance
     const table = useReactTable({
-        ...tableProps,
         data,
         columns,
         pageCount,
+        ...tableProps,
         state: {
             pagination,
             sorting,

@@ -10,6 +10,7 @@ import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
 import { useInertiaTable } from '@/hooks/use-inertia-table';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
+import { bulkDestroy } from '@/routes/customers';
 import type { BreadcrumbItem, Customer, PaginatedData } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { ListFilter, Search, Trash2 } from 'lucide-react';
@@ -56,10 +57,8 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
         pageCount: customers.last_page,
         currentPage: customers.current_page,
         perPage: customers.per_page,
-        initialState: {
-            columnVisibility: {},
-        },
-        // enableAdvancedFilter: true,
+        getRowId: (row) => String(row.id),
+        enableRowSelection: true,
         debounceMs: 300,
     });
 
@@ -106,17 +105,30 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
         const selectedRows = table.getFilteredSelectedRowModel().rows;
         const selectedIds = selectedRows.map((row) => row.original.id);
 
+        if (selectedIds.length === 0) {
+            alert('Please select at least one customer to delete.');
+            return;
+        }
+
         if (
             confirm(
-                `Are you sure you want to delete ${selectedIds.length} customer(s)?`,
+                `Are you sure you want to delete ${selectedIds.length} customer(s)? This action cannot be undone.`,
             )
         ) {
             router.post(
-                '/customers/bulk-destroy',
+                bulkDestroy().url,
                 { ids: selectedIds },
                 {
+                    preserveScroll: true,
+                    preserveState: false, // Force fresh data reload
                     onSuccess: () => {
-                        table.resetRowSelection();
+                        // Row selection will reset automatically with fresh data
+                    },
+                    onError: (errors) => {
+                        console.error('Failed to delete customers:', errors);
+                        alert(
+                            'Failed to delete some customers. Please try again.',
+                        );
                     },
                 },
             );

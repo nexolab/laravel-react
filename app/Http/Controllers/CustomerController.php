@@ -57,7 +57,7 @@ class CustomerController extends Controller
                             // Convert timestamps (milliseconds) to dates
                             $fromTimestamp = $value[0];
                             $toTimestamp = $value[1];
-                            
+
                             if ($fromTimestamp && $toTimestamp) {
                                 // Convert milliseconds to seconds and create dates
                                 $fromDate = date('Y-m-d 00:00:00', $fromTimestamp / 1000);

@@ -17,9 +17,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('dashboard');
 
     // Customer routes
-    Route::resource('customers', CustomerController::class);
+    // IMPORTANT: bulk-destroy must come BEFORE resource routes
+    // to avoid being caught by the {customer} wildcard
     Route::post('customers/bulk-destroy', [CustomerController::class, 'bulkDestroy'])
         ->name('customers.bulk-destroy');
+    Route::resource('customers', CustomerController::class);
 });
 
 require __DIR__.'/settings.php';

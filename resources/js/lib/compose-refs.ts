@@ -60,7 +60,7 @@ function composeRefs<T>(...refs: PossibleRef<T>[]): React.RefCallback<T> {
  */
 function useComposedRefs<T>(...refs: PossibleRef<T>[]): React.RefCallback<T> {
     // We intentionally use refs as dependency to keep compatibility with Radix UI
-     
+
     return React.useCallback((node: T | null) => {
         refs.forEach((ref) => setRef(ref, node));
         // eslint-disable-next-line react-hooks/exhaustive-deps
