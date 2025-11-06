@@ -19,7 +19,7 @@ class CustomerController extends Controller
         $page = $request->input('page', 1);
         $sortField = $request->input('sort.0.id', 'created_at');
         $sortDirection = $request->input('sort.0.desc') === 'true' ? 'desc' : 'asc';
-        
+
         // Build query
         $query = Customer::query();
 
@@ -37,7 +37,7 @@ class CustomerController extends Controller
 
         // Apply filters if provided
         $filters = $request->input('filters', []);
-        if (!empty($filters)) {
+        if (! empty($filters)) {
             foreach ($filters as $filter) {
                 $id = $filter['id'] ?? null;
                 $value = $filter['value'] ?? null;

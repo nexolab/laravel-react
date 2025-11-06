@@ -62,7 +62,9 @@ export const customerColumns: ColumnDef<Customer>[] = [
                         </AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">
-                        <span className="font-medium">{customer.full_name}</span>
+                        <span className="font-medium">
+                            {customer.full_name}
+                        </span>
                         <span className="text-sm text-muted-foreground">
                             {customer.email}
                         </span>
@@ -206,9 +208,7 @@ export const customerColumns: ColumnDef<Customer>[] = [
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                             onClick={() =>
-                                router.visit(
-                                    `/customers/${customer.id}/edit`,
-                                )
+                                router.visit(`/customers/${customer.id}/edit`)
                             }
                         >
                             <Pencil className="mr-2 h-4 w-4" />
@@ -221,9 +221,7 @@ export const customerColumns: ColumnDef<Customer>[] = [
                                         'Are you sure you want to delete this customer?',
                                     )
                                 ) {
-                                    router.delete(
-                                        `/customers/${customer.id}`,
-                                    );
+                                    router.delete(`/customers/${customer.id}`);
                                 }
                             }}
                             className="text-destructive focus:text-destructive"
@@ -237,4 +235,3 @@ export const customerColumns: ColumnDef<Customer>[] = [
         },
     },
 ];
-

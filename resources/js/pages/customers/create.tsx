@@ -100,7 +100,10 @@ export default function CreateCustomer() {
                                         id="first_name"
                                         value={data.first_name}
                                         onChange={(e) =>
-                                            setData('first_name', e.target.value)
+                                            setData(
+                                                'first_name',
+                                                e.target.value,
+                                            )
                                         }
                                         required
                                     />
@@ -326,7 +329,7 @@ export default function CreateCustomer() {
                                 <Label htmlFor="notes">Notes</Label>
                                 <textarea
                                     id="notes"
-                                    className="flex min-h-[100px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="flex min-h-[100px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                                     value={data.notes}
                                     onChange={(e) =>
                                         setData('notes', e.target.value)
@@ -360,4 +363,3 @@ export default function CreateCustomer() {
         </AppLayout>
     );
 }
-

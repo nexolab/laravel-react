@@ -153,12 +153,14 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
                             {/* Search and Filter Buttons Row */}
                             <div className="flex flex-wrap items-center gap-2">
                                 {/* Global Search */}
-                                <div className="relative flex-1 min-w-[200px]">
-                                    <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                <div className="relative min-w-[200px] flex-1">
+                                    <Search className="absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                     <Input
                                         placeholder="Search customers..."
                                         value={searchValue}
-                                        onChange={(e) => handleSearch(e.target.value)}
+                                        onChange={(e) =>
+                                            handleSearch(e.target.value)
+                                        }
                                         className="h-9 pl-8"
                                     />
                                 </div>
@@ -174,7 +176,7 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
                                 )}
 
                                 {/* City filter - handled by toolbar */}
-                                
+
                                 {/* Created At filter */}
                                 {createdColumn && (
                                     <DataTableDateFilter
@@ -192,8 +194,8 @@ export default function CustomersIndex({ customers }: CustomersIndexProps) {
 
                             {/* Full Toolbar for column-specific filters */}
                             <DataTableToolbar table={table}>
-                                {table.getFilteredSelectedRowModel().rows.length >
-                                    0 && (
+                                {table.getFilteredSelectedRowModel().rows
+                                    .length > 0 && (
                                     <Button
                                         variant="destructive"
                                         size="sm"

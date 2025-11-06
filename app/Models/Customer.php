@@ -62,11 +62,10 @@ class Customer extends Model
     public function getAvatarUrlAttribute(): string
     {
         if ($this->avatar) {
-            return asset('storage/' . $this->avatar);
+            return asset('storage/'.$this->avatar);
         }
 
         // Generate a default avatar using UI Avatars
-        return "https://ui-avatars.com/api/?name=" . urlencode($this->full_name) . "&color=7F9CF5&background=EBF4FF";
+        return 'https://ui-avatars.com/api/?name='.urlencode($this->full_name).'&color=7F9CF5&background=EBF4FF';
     }
 }
-

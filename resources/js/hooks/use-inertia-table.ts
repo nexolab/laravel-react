@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import {
     type ColumnDef,
     type ColumnFiltersState,
@@ -16,7 +17,6 @@ import {
     useReactTable,
     type VisibilityState,
 } from '@tanstack/react-table';
-import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Track Inertia navigation state globally
@@ -27,7 +27,7 @@ if (typeof window !== 'undefined') {
     router.on('start', () => {
         isInertiaNavigating = true;
     });
-    
+
     router.on('finish', () => {
         // Reset after a short delay to allow state updates
         setTimeout(() => {
@@ -76,7 +76,7 @@ export function useInertiaTable<TData>({
     // Parse URL params to sync state
     const getUrlParams = useCallback(() => {
         if (typeof window === 'undefined') return { sort: [], filters: [] };
-        
+
         const params = new URLSearchParams(window.location.search);
         const sort: SortingState = [];
         const filters: ColumnFiltersState = [];
@@ -115,14 +115,14 @@ export function useInertiaTable<TData>({
         initialState?.columnVisibility ?? {},
     );
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(
-        urlState.filters.length > 0 
-            ? urlState.filters 
-            : initialState?.columnFilters ?? [],
+        urlState.filters.length > 0
+            ? urlState.filters
+            : (initialState?.columnFilters ?? []),
     );
     const [sorting, setSorting] = useState<SortingState>(
-        urlState.sort.length > 0 
-            ? urlState.sort 
-            : initialState?.sorting ?? [],
+        urlState.sort.length > 0
+            ? urlState.sort
+            : (initialState?.sorting ?? []),
     );
     const [pagination, setPagination] = useState<PaginationState>({
         pageIndex: currentPage - 1,
@@ -144,9 +144,11 @@ export function useInertiaTable<TData>({
             pageIndex: currentPage - 1,
             pageSize: perPage,
         };
-        
-        if (newPagination.pageIndex !== pagination.pageIndex || 
-            newPagination.pageSize !== pagination.pageSize) {
+
+        if (
+            newPagination.pageIndex !== pagination.pageIndex ||
+            newPagination.pageSize !== pagination.pageSize
+        ) {
             setPagination(newPagination);
         }
 
@@ -154,12 +156,18 @@ export function useInertiaTable<TData>({
         lastPageRef.current = currentPage;
         lastPerPageRef.current = perPage;
         lastDataLengthRef.current = data.length;
-    }, [currentPage, perPage, data.length, pagination.pageIndex, pagination.pageSize]);
-    
+    }, [
+        currentPage,
+        perPage,
+        data.length,
+        pagination.pageIndex,
+        pagination.pageSize,
+    ]);
+
     // Sync sorting and filters from URL when it changes
     useEffect(() => {
         const newUrlState = getUrlParams();
-        
+
         // Update sorting from URL
         const newSortStr = JSON.stringify(newUrlState.sort);
         if (newSortStr !== lastSortingRef.current) {
@@ -196,17 +204,18 @@ export function useInertiaTable<TData>({
     const navigate = useCallback(
         (params: URLSearchParams) => {
             if (isNavigatingRef.current || isInertiaNavigating) return;
-            
+
             const url = `${window.location.pathname}?${params.toString()}`;
-            const currentUrl = window.location.pathname + window.location.search;
-            
+            const currentUrl =
+                window.location.pathname + window.location.search;
+
             // Don't navigate if URL is the same
             if (url === currentUrl) {
                 return;
             }
 
             isNavigatingRef.current = true;
-            
+
             router.get(
                 url,
                 {},
@@ -266,7 +275,15 @@ export function useInertiaTable<TData>({
 
             navigate(params);
         }
-    }, [pagination.pageIndex, pagination.pageSize, currentPage, perPage, navigate, sorting, columnFilters]);
+    }, [
+        pagination.pageIndex,
+        pagination.pageSize,
+        currentPage,
+        perPage,
+        navigate,
+        sorting,
+        columnFilters,
+    ]);
 
     // Handle sorting changes with debounce - only when user changes it
     useEffect(() => {
@@ -275,7 +292,7 @@ export function useInertiaTable<TData>({
 
         const timer = setTimeout(() => {
             if (isNavigatingRef.current || isInertiaNavigating) return;
-            
+
             const params = new URLSearchParams(window.location.search);
 
             // Clear old sort params
@@ -319,13 +336,16 @@ export function useInertiaTable<TData>({
     // Handle filter changes with debounce - only when user changes it
     useEffect(() => {
         if (isNavigatingRef.current || isInertiaNavigating) return;
-        if (columnFilters.length === 0 && !window.location.search.includes('filters')) {
+        if (
+            columnFilters.length === 0 &&
+            !window.location.search.includes('filters')
+        ) {
             return;
         }
 
         const timer = setTimeout(() => {
             if (isNavigatingRef.current || isInertiaNavigating) return;
-            
+
             const params = new URLSearchParams(window.location.search);
 
             // Clear old filter params
